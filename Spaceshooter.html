@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Shooter</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(#000010, #000000);
+    font-family: sans-serif;
+  }
+
+  #gameArea {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .player {
+    position: absolute;
+    bottom: 80px; /* wyżej, żeby nie zasłaniały przyciski */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(#00f, #0ff);
+    border-radius: 50% 50% 0 0;
+  }
+
+  .bullet {
+    position: absolute;
+    width: 5px;
+    height: 20px;
+    background: yellow;
+  }
+
+  .enemy {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: red;
+    border-radius: 50%;
+  }
+
+  #score {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 24px;
+  }
+
+  /* Mobile controls */
+  #controls {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 20px;
+    z-index: 1000;
+  }
+
+  .btn {
+    width: 70px;
+    height: 70px;
+    background: rgba(255,255,255,0.2);
+    border: 2px solid white;
+    border-radius: 15px;
+    color: white;
+    font-size: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .btn:active {
+    background: rgba(255,255,255,0.5);
+  }
+</style>
+</head>
+<body>
+<div id="gameArea">
+  <div id="score">Score: 0</div>
+  <div class="player" id="player"></div>
+
+  <!-- Mobile buttons -->
+  <div id="controls">
+    <div class="btn" id="leftBtn">←</div>
+    <div class="btn" id="shootBtn">🔫</div>
+    <div class="btn" id="rightBtn">→</div>
+  </div>
+</div>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+const player = document.getElementById('player');
+let score = 0;
+
+// Player movement
+let keys = {};
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+function movePlayer() {
+  const rect = player.getBoundingClientRect();
+  if ((keys['ArrowLeft'] || keys['a']) && rect.left > 0) {
+    player.style.left = rect.left - 7 + 'px';
+  }
+  if ((keys['ArrowRight'] || keys['d']) && rect.right < window.innerWidth) {
+    player.style.left = rect.left + 7 + 'px';
+  }
+  requestAnimationFrame(movePlayer);
+}
+movePlayer();
+
+// Shooting
+document.addEventListener('keydown', e => {
+  if (e.key === ' ') shoot();
+});
+
+function shoot() {
+  const bullet = document.createElement('div');
+  bullet.classList.add('bullet');
+  const rect = player.getBoundingClientRect();
+  bullet.style.left = rect.left + rect.width/2 - 2 + 'px';
+  bullet.style.top = rect.top - 20 + 'px';
+  gameArea.appendChild(bullet);
+
+  function moveBullet() {
+    const bRect = bullet.getBoundingClientRect();
+    if (bRect.top > 0) {
+      bullet.style.top = bRect.top - 10 + 'px';
+      requestAnimationFrame(moveBullet);
+    } else {
+      bullet.remove();
+    }
+    enemies.forEach(enemy => {
+      const eRect = enemy.getBoundingClientRect();
+      if (!(bRect.right < eRect.left || bRect.left > eRect.right || bRect.bottom < eRect.top || bRect.top > eRect.bottom)) {
+        enemy.remove();
+        bullet.remove();
+        score += 10;
+        document.getElementById('score').textContent = 'Score: ' + score;
+      }
+    });
+  }
+  moveBullet();
+}
+
+// Enemies
+let enemies = [];
+function spawnEnemy() {
+  const enemy = document.createElement('div');
+  enemy.classList.add('enemy');
+  enemy.style.top = '0px';
+  enemy.style.left = Math.random() * (window.innerWidth - 40) + 'px';
+  gameArea.appendChild(enemy);
+  enemies.push(enemy);
+
+  function moveEnemy() {
+    const eRect = enemy.getBoundingClientRect();
+    if (eRect.top < window.innerHeight) {
+      enemy.style.top = eRect.top + 2 + 'px';
+      requestAnimationFrame(moveEnemy);
+    } else {
+      enemy.remove();
+      enemies = enemies.filter(e => e !== enemy);
+    }
+  }
+  moveEnemy();
+}
+setInterval(spawnEnemy, 1000);
+
+// Mobile controls
+document.getElementById('leftBtn').addEventListener('touchstart', () => keys['ArrowLeft'] = true);
+document.getElementById('leftBtn').addEventListener('touchend', () => keys['ArrowLeft'] = false);
+
+document.getElementById('rightBtn').addEventListener('touchstart', () => keys['ArrowRight'] = true);
+document.getElementById('rightBtn').addEventListener('touchend', () => keys['ArrowRight'] = false);
+
+document.getElementById('shootBtn').addEventListener('touchstart', shoot);
+</script>
+</body>
+</html>
